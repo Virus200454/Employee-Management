@@ -1,3 +1,10 @@
 <resources>
-    <string name="app_name">EmployeeManagementApp</string>
+    <string name="app_name">Library Management System</string>
+    <string name="app_description">Comprehensive library management system for staff</string>
+    <string name="welcome_message">Welcome to Library Management System</string>
+    <string name="staff_dashboard">Staff Dashboard</string>
+    <string name="book_management">Book Management</string>
+    <string name="member_management">Member Management</string>
+    <string name="book_requests">Book Requests</string>
+    <string name="settings">Settings</string>
 </resources>
