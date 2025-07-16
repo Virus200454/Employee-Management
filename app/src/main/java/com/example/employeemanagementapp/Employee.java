@@ -1,8 +1,13 @@
 package com.example.employeemanagementapp;
 
-// Employee.java (Model Class)
+// Employee.java (Model Class) - DEPRECATED
 import com.google.gson.annotations.SerializedName;
 
+/**
+ * @deprecated This class is deprecated. Use Member class for library management functionality.
+ * Employee management has been replaced with library member management.
+ */
+@Deprecated
 public class Employee {
 
     @SerializedName("id")
