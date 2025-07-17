@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    
+    <!-- Library Management System Colors -->
+    <color name="primary">#1976D2</color>
+    <color name="primary_light">#42A5F5</color>
+    <color name="primary_dark">#1565C0</color>
+    
+    <color name="secondary">#388E3C</color>
+    <color name="secondary_light">#66BB6A</color>
+    <color name="secondary_dark">#2E7D32</color>
+    
+    <color name="accent">#FF9800</color>
+    <color name="accent_light">#FFB74D</color>
+    <color name="accent_dark">#F57C00</color>
+    
+    <color name="tertiary">#9C27B0</color>
+    <color name="tertiary_light">#BA68C8</color>
+    <color name="tertiary_dark">#7B1FA2</color>
+    
+    <color name="gray">#757575</color>
+    <color name="light_gray">#EEEEEE</color>
+    <color name="dark_gray">#424242</color>
+    
+    <color name="success">#4CAF50</color>
+    <color name="warning">#FFC107</color>
+    <color name="error">#F44336</color>
+    <color name="info">#2196F3</color>
+</resources>

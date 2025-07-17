@@ -1,0 +1,213 @@
+package com.example.employeemanagementapp;
+
+// DatabaseHelper.java
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class DatabaseHelper extends SQLiteOpenHelper {
+    public static final String DATABASE_NAME = "LibraryDB";
+    public static final String TABLE_USERS = "users";
+    public static final String TABLE_BOOKS = "books";
+    public static final String TABLE_BOOK_REQUESTS = "book_requests";
+
+    public DatabaseHelper(Context context) {
+        super(context, DATABASE_NAME, null, 2);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        // Users table for staff authentication
+        db.execSQL("CREATE TABLE " + TABLE_USERS + " (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, password TEXT, role TEXT)");
+        
+        // Books table
+        db.execSQL("CREATE TABLE " + TABLE_BOOKS + " (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "title TEXT NOT NULL, " +
+                "author TEXT NOT NULL, " +
+                "isbn TEXT UNIQUE, " +
+                "category TEXT, " +
+                "publication_year INTEGER, " +
+                "total_copies INTEGER DEFAULT 1, " +
+                "available_copies INTEGER DEFAULT 1, " +
+                "created_date DATETIME DEFAULT CURRENT_TIMESTAMP)");
+        
+        // Book requests table
+        db.execSQL("CREATE TABLE " + TABLE_BOOK_REQUESTS + " (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "member_id INTEGER, " +
+                "book_id INTEGER, " +
+                "request_date DATETIME DEFAULT CURRENT_TIMESTAMP, " +
+                "status TEXT DEFAULT 'pending', " +
+                "staff_id INTEGER, " +
+                "response_date DATETIME, " +
+                "FOREIGN KEY (book_id) REFERENCES books(id))");
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            // Add new tables for library management
+            db.execSQL("CREATE TABLE " + TABLE_BOOKS + " (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "title TEXT NOT NULL, " +
+                    "author TEXT NOT NULL, " +
+                    "isbn TEXT UNIQUE, " +
+                    "category TEXT, " +
+                    "publication_year INTEGER, " +
+                    "total_copies INTEGER DEFAULT 1, " +
+                    "available_copies INTEGER DEFAULT 1, " +
+                    "created_date DATETIME DEFAULT CURRENT_TIMESTAMP)");
+            
+            db.execSQL("CREATE TABLE " + TABLE_BOOK_REQUESTS + " (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "member_id INTEGER, " +
+                    "book_id INTEGER, " +
+                    "request_date DATETIME DEFAULT CURRENT_TIMESTAMP, " +
+                    "status TEXT DEFAULT 'pending', " +
+                    "staff_id INTEGER, " +
+                    "response_date DATETIME, " +
+                    "FOREIGN KEY (book_id) REFERENCES books(id))");
+        }
+    }
+
+    // User authentication methods
+    public boolean insertUser(String username, String password, String role) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues contentValues = new ContentValues();
+        contentValues.put("username", username);
+        contentValues.put("password", password);
+        contentValues.put("role", role);
+        long result = db.insert(TABLE_USERS, null, contentValues);
+        return result != -1;
+    }
+
+    // Book management methods
+    public long insertBook(Book book) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues contentValues = new ContentValues();
+        contentValues.put("title", book.getTitle());
+        contentValues.put("author", book.getAuthor());
+        contentValues.put("isbn", book.getIsbn());
+        contentValues.put("category", book.getCategory());
+        contentValues.put("publication_year", book.getPublicationYear());
+        contentValues.put("total_copies", book.getTotalCopies());
+        contentValues.put("available_copies", book.getAvailableCopies());
+        return db.insert(TABLE_BOOKS, null, contentValues);
+    }
+
+    public List<Book> getAllBooks() {
+        List<Book> books = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_BOOKS + " ORDER BY title", null);
+        
+        if (cursor.moveToFirst()) {
+            do {
+                Book book = new Book();
+                book.setId(cursor.getInt(0));
+                book.setTitle(cursor.getString(1));
+                book.setAuthor(cursor.getString(2));
+                book.setIsbn(cursor.getString(3));
+                book.setCategory(cursor.getString(4));
+                book.setPublicationYear(cursor.getInt(5));
+                book.setTotalCopies(cursor.getInt(6));
+                book.setAvailableCopies(cursor.getInt(7));
+                book.setCreatedDate(cursor.getString(8));
+                books.add(book);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        return books;
+    }
+
+    public Book getBookById(int id) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_BOOKS + " WHERE id = ?", new String[]{String.valueOf(id)});
+        
+        if (cursor.moveToFirst()) {
+            Book book = new Book();
+            book.setId(cursor.getInt(0));
+            book.setTitle(cursor.getString(1));
+            book.setAuthor(cursor.getString(2));
+            book.setIsbn(cursor.getString(3));
+            book.setCategory(cursor.getString(4));
+            book.setPublicationYear(cursor.getInt(5));
+            book.setTotalCopies(cursor.getInt(6));
+            book.setAvailableCopies(cursor.getInt(7));
+            book.setCreatedDate(cursor.getString(8));
+            cursor.close();
+            return book;
+        }
+        cursor.close();
+        return null;
+    }
+
+    public boolean updateBook(Book book) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues contentValues = new ContentValues();
+        contentValues.put("title", book.getTitle());
+        contentValues.put("author", book.getAuthor());
+        contentValues.put("isbn", book.getIsbn());
+        contentValues.put("category", book.getCategory());
+        contentValues.put("publication_year", book.getPublicationYear());
+        contentValues.put("total_copies", book.getTotalCopies());
+        contentValues.put("available_copies", book.getAvailableCopies());
+        
+        int result = db.update(TABLE_BOOKS, contentValues, "id = ?", new String[]{String.valueOf(book.getId())});
+        return result > 0;
+    }
+
+    public boolean deleteBook(int id) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        int result = db.delete(TABLE_BOOKS, "id = ?", new String[]{String.valueOf(id)});
+        return result > 0;
+    }
+
+    // Book request management methods
+    public long insertBookRequest(BookRequest request) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues contentValues = new ContentValues();
+        contentValues.put("member_id", request.getMemberId());
+        contentValues.put("book_id", request.getBookId());
+        contentValues.put("status", request.getStatus());
+        return db.insert(TABLE_BOOK_REQUESTS, null, contentValues);
+    }
+
+    public List<BookRequest> getAllBookRequests() {
+        List<BookRequest> requests = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_BOOK_REQUESTS + " ORDER BY request_date DESC", null);
+        
+        if (cursor.moveToFirst()) {
+            do {
+                BookRequest request = new BookRequest();
+                request.setId(cursor.getInt(0));
+                request.setMemberId(cursor.getInt(1));
+                request.setBookId(cursor.getInt(2));
+                request.setRequestDate(cursor.getString(3));
+                request.setStatus(cursor.getString(4));
+                request.setStaffId(cursor.getInt(5));
+                request.setResponseDate(cursor.getString(6));
+                requests.add(request);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        return requests;
+    }
+
+    public boolean updateBookRequestStatus(int requestId, String status, int staffId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues contentValues = new ContentValues();
+        contentValues.put("status", status);
+        contentValues.put("staff_id", staffId);
+        contentValues.put("response_date", "CURRENT_TIMESTAMP");
+        
+        int result = db.update(TABLE_BOOK_REQUESTS, contentValues, "id = ?", new String[]{String.valueOf(requestId)});
+        return result > 0;
+    }
+}
