@@ -10,6 +10,7 @@ public class SharedPreferencesManager {
     private static final String KEY_REQUEST_RESPONSE_NOTIFICATIONS = "request_response_notifications";
     private static final String KEY_STAFF_ID = "staff_id";
     private static final String KEY_STAFF_NAME = "staff_name";
+    private static final String KEY_STAFF_ROLE = "staff_role";
     private static final String KEY_IS_LOGGED_IN = "is_logged_in";
 
     private SharedPreferences sharedPreferences;
@@ -67,6 +68,15 @@ public class SharedPreferencesManager {
         return sharedPreferences.getString(KEY_STAFF_NAME, "");
     }
 
+    public void setStaffRole(String staffRole) {
+        editor.putString(KEY_STAFF_ROLE, staffRole);
+        editor.apply();
+    }
+
+    public String getStaffRole() {
+        return sharedPreferences.getString(KEY_STAFF_ROLE, "");
+    }
+
     public void setLoggedIn(boolean loggedIn) {
         editor.putBoolean(KEY_IS_LOGGED_IN, loggedIn);
         editor.apply();
@@ -86,6 +96,14 @@ public class SharedPreferencesManager {
     public void saveStaffSession(int staffId, String staffName) {
         setStaffId(staffId);
         setStaffName(staffName);
+        setLoggedIn(true);
+    }
+    
+    // Save staff session with role
+    public void saveStaffSession(int staffId, String staffName, String role) {
+        setStaffId(staffId);
+        setStaffName(staffName);
+        setStaffRole(role);
         setLoggedIn(true);
     }
 } 

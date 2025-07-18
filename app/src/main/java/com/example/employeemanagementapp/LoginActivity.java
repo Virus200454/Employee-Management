@@ -8,6 +8,8 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
+
+import java.util.List;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -16,6 +18,7 @@ import com.example.employeemanagementapp.network.RetrofitClient;
 import com.example.employeemanagementapp.network.StaffLoginRequest;
 import com.example.employeemanagementapp.utils.SharedPreferencesManager;
 import com.example.employeemanagementapp.utils.PermissionHelper;
+import com.example.employeemanagementapp.utils.Constants;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -36,9 +39,25 @@ public class LoginActivity extends AppCompatActivity {
         dbHelper = new DatabaseHelper(this);
         prefsManager = new SharedPreferencesManager(this);
         
-        // Check if already logged in
+        // Ensure test users exist and roles are correct
+        if (!dbHelper.hasTestUsers()) {
+            dbHelper.addTestUsersManually();
+        } else {
+            // Check if roles need to be updated (for existing databases)
+            dbHelper.updateUserRoles();
+        }
+        
+        // Check if already logged in - route based on saved role
         if (prefsManager.isLoggedIn()) {
-            Intent intent = new Intent(this, StaffDashboardActivity.class);
+            String savedRole = prefsManager.getStaffRole();
+            Intent intent;
+            
+            if (Constants.ROLE_STUDENT.equals(savedRole)) {
+                intent = new Intent(this, StudentDashboardActivity.class);
+            } else {
+                intent = new Intent(this, StaffDashboardActivity.class);
+            }
+            
             startActivity(intent);
             finish();
             return;
@@ -47,6 +66,9 @@ public class LoginActivity extends AppCompatActivity {
         editUsername = findViewById(R.id.editUsername);
         editPassword = findViewById(R.id.editPassword);
         btnLogin = findViewById(R.id.btnLogin);
+        Button btnAddTestUsers = findViewById(R.id.btnAddTestUsers);
+        Button btnFixRoles = findViewById(R.id.btnFixRoles);
+        Button btnViewCredentials = findViewById(R.id.btnViewCredentials);
 
         btnLogin.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -61,6 +83,38 @@ public class LoginActivity extends AppCompatActivity {
                 }
             }
         });
+
+        btnAddTestUsers.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dbHelper.addTestUsersManually();
+                Toast.makeText(LoginActivity.this, "Test users added successfully!", Toast.LENGTH_LONG).show();
+            }
+        });
+
+        btnFixRoles.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dbHelper.updateUserRoles();
+                Toast.makeText(LoginActivity.this, "User roles updated successfully!", Toast.LENGTH_LONG).show();
+                
+                // Show current users for debugging
+                List<String> users = dbHelper.getAllUsers();
+                StringBuilder userList = new StringBuilder("Current users:\n");
+                for (String user : users) {
+                    userList.append(user).append("\n");
+                }
+                Toast.makeText(LoginActivity.this, userList.toString(), Toast.LENGTH_LONG).show();
+            }
+        });
+
+        btnViewCredentials.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(LoginActivity.this, TestCredentialsActivity.class);
+                startActivity(intent);
+            }
+        });
     }
 
     private void login(String username, String password) {
@@ -72,22 +126,48 @@ public class LoginActivity extends AppCompatActivity {
             String role = cursor.getString(0);
             cursor.close();
             
-            if (role.equals("staff") || role.equals("admin")) {
-                // Save staff session
-                prefsManager.saveStaffSession(1, username); // Using 1 as default staff ID
-                
-                // Request notification permission before navigating
-                PermissionHelper.requestNotificationPermission(this);
-                
-                Intent intent = new Intent(LoginActivity.this, StaffDashboardActivity.class);
-                startActivity(intent);
-                finish();
-            } else {
-                Toast.makeText(this, "Access denied. Staff login required.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Login successful! Role: " + role, Toast.LENGTH_SHORT).show();
+            
+            // Route based on role
+            Intent intent;
+            switch (role) {
+                case Constants.ROLE_ADMIN:
+                case Constants.ROLE_LIBRARIAN:
+                case Constants.ROLE_ASSISTANT:
+                case Constants.ROLE_MANAGER:
+                case Constants.ROLE_STUDENT_ASSISTANT:
+                    // Staff roles - go to staff dashboard
+                    prefsManager.saveStaffSession(1, username, role);
+                    PermissionHelper.requestNotificationPermission(this);
+                    intent = new Intent(LoginActivity.this, StaffDashboardActivity.class);
+                    break;
+                    
+                case Constants.ROLE_STUDENT:
+                    // Student role - go to student dashboard
+                    prefsManager.saveStaffSession(1, username, role);
+                    intent = new Intent(LoginActivity.this, StudentDashboardActivity.class);
+                    break;
+                    
+                default:
+                    Toast.makeText(this, "Access denied. Invalid role: " + role, Toast.LENGTH_SHORT).show();
+                    return;
             }
+            
+            startActivity(intent);
+            finish();
         } else {
             cursor.close();
-            // Try API authentication
+            
+            // Check if user exists but password is wrong
+            Cursor userCheck = db.rawQuery("SELECT username FROM users WHERE username = ?", new String[]{username});
+            if (userCheck.moveToFirst()) {
+                Toast.makeText(this, "Invalid password for user: " + username, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "User not found: " + username, Toast.LENGTH_SHORT).show();
+            }
+            userCheck.close();
+            
+            // Try API authentication as fallback
             authenticateWithAPI(username, password);
         }
     }
@@ -101,13 +181,14 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onResponse(Call<Void> call, Response<Void> response) {
                 if (response.isSuccessful()) {
-                    // Save staff session
-                    prefsManager.saveStaffSession(1, username); // Using 1 as default staff ID
+                    // For API authentication, assume staff role (since API doesn't return role)
+                    // Save staff session with default staff role
+                    prefsManager.saveStaffSession(1, username, Constants.ROLE_ASSISTANT);
                     
                     // Request notification permission before navigating
                     PermissionHelper.requestNotificationPermission(LoginActivity.this);
                     
-                    Toast.makeText(LoginActivity.this, "Login successful", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(LoginActivity.this, "API Login successful (Staff role)", Toast.LENGTH_SHORT).show();
                     Intent intent = new Intent(LoginActivity.this, StaffDashboardActivity.class);
                     startActivity(intent);
                     finish();
