@@ -8,12 +8,14 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.employeemanagementapp.network.ApiService;
 import com.example.employeemanagementapp.network.RetrofitClient;
 import com.example.employeemanagementapp.network.StaffLoginRequest;
 import com.example.employeemanagementapp.utils.SharedPreferencesManager;
+import com.example.employeemanagementapp.utils.PermissionHelper;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -74,6 +76,9 @@ public class LoginActivity extends AppCompatActivity {
                 // Save staff session
                 prefsManager.saveStaffSession(1, username); // Using 1 as default staff ID
                 
+                // Request notification permission before navigating
+                PermissionHelper.requestNotificationPermission(this);
+                
                 Intent intent = new Intent(LoginActivity.this, StaffDashboardActivity.class);
                 startActivity(intent);
                 finish();
@@ -99,6 +104,9 @@ public class LoginActivity extends AppCompatActivity {
                     // Save staff session
                     prefsManager.saveStaffSession(1, username); // Using 1 as default staff ID
                     
+                    // Request notification permission before navigating
+                    PermissionHelper.requestNotificationPermission(LoginActivity.this);
+                    
                     Toast.makeText(LoginActivity.this, "Login successful", Toast.LENGTH_SHORT).show();
                     Intent intent = new Intent(LoginActivity.this, StaffDashboardActivity.class);
                     startActivity(intent);
@@ -113,5 +121,19 @@ public class LoginActivity extends AppCompatActivity {
                 Toast.makeText(LoginActivity.this, "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        
+        if (requestCode == PermissionHelper.NOTIFICATION_PERMISSION_REQUEST_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                // Permission granted, continue with login flow
+            } else {
+                // Permission denied, but we can still continue
+                Toast.makeText(this, "Notification permission denied. You can enable it later in Settings.", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 }

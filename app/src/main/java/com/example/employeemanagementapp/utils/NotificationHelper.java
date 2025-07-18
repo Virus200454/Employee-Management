@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat;
 
 import com.example.employeemanagementapp.R;
 import com.example.employeemanagementapp.StaffDashboardActivity;
+import com.example.employeemanagementapp.utils.PermissionHelper;
 
 public class NotificationHelper {
     private static final String CHANNEL_ID = "library_notifications";
@@ -23,7 +24,8 @@ public class NotificationHelper {
     public NotificationHelper(Context context) {
         this.context = context;
         this.notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        createNotificationChannel();
+        // Don't create channel immediately to avoid ANR
+        // createNotificationChannel();
     }
 
     private void createNotificationChannel() {
@@ -39,6 +41,14 @@ public class NotificationHelper {
     }
 
     public void showBookRequestNotification(String memberName, String bookTitle, String status) {
+        // Check if we have notification permission
+        if (!PermissionHelper.hasNotificationPermission(context)) {
+            return; // Don't show notification if permission not granted
+        }
+
+        // Create notification channel if needed
+        createNotificationChannel();
+
         String title = "Book Request " + status.substring(0, 1).toUpperCase() + status.substring(1);
         String message = memberName + "'s request for '" + bookTitle + "' has been " + status;
 
@@ -59,6 +69,14 @@ public class NotificationHelper {
     }
 
     public void showNewBookRequestNotification(String memberName, String bookTitle) {
+        // Check if we have notification permission
+        if (!PermissionHelper.hasNotificationPermission(context)) {
+            return; // Don't show notification if permission not granted
+        }
+
+        // Create notification channel if needed
+        createNotificationChannel();
+
         String title = "New Book Request";
         String message = memberName + " has requested to borrow '" + bookTitle + "'";
 
@@ -79,6 +97,14 @@ public class NotificationHelper {
     }
 
     public void showGeneralNotification(String title, String message) {
+        // Check if we have notification permission
+        if (!PermissionHelper.hasNotificationPermission(context)) {
+            return; // Don't show notification if permission not granted
+        }
+
+        // Create notification channel if needed
+        createNotificationChannel();
+
         Intent intent = new Intent(context, StaffDashboardActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 

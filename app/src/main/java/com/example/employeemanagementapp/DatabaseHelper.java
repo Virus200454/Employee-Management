@@ -47,6 +47,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "staff_id INTEGER, " +
                 "response_date DATETIME, " +
                 "FOREIGN KEY (book_id) REFERENCES books(id))");
+        
+        // Add test users after creating tables
+        addTestUsers(db);
     }
 
     @Override
@@ -76,6 +79,50 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
+    // Add test users to the database
+    private void addTestUsers(SQLiteDatabase db) {
+        // Test user 1: Admin
+        ContentValues adminUser = new ContentValues();
+        adminUser.put("username", "admin");
+        adminUser.put("password", "admin123");
+        adminUser.put("role", "staff");
+        db.insert(TABLE_USERS, null, adminUser);
+
+        // Test user 2: Librarian
+        ContentValues librarianUser = new ContentValues();
+        librarianUser.put("username", "librarian");
+        librarianUser.put("password", "lib123");
+        librarianUser.put("role", "staff");
+        db.insert(TABLE_USERS, null, librarianUser);
+
+        // Test user 3: Assistant
+        ContentValues assistantUser = new ContentValues();
+        assistantUser.put("username", "assistant");
+        assistantUser.put("password", "assist123");
+        assistantUser.put("role", "staff");
+        db.insert(TABLE_USERS, null, assistantUser);
+
+        // Test user 4: Manager
+        ContentValues managerUser = new ContentValues();
+        managerUser.put("username", "manager");
+        managerUser.put("password", "manager123");
+        managerUser.put("role", "staff");
+        db.insert(TABLE_USERS, null, managerUser);
+
+        // Test user 5: Student Assistant
+        ContentValues studentUser = new ContentValues();
+        studentUser.put("username", "student");
+        studentUser.put("password", "student123");
+        studentUser.put("role", "staff");
+        db.insert(TABLE_USERS, null, studentUser);
+    }
+
+    // Method to manually add test users (can be called from activities)
+    public void addTestUsersManually() {
+        SQLiteDatabase db = this.getWritableDatabase();
+        addTestUsers(db);
+    }
+
     // User authentication methods
     public boolean insertUser(String username, String password, String role) {
         SQLiteDatabase db = this.getWritableDatabase();
@@ -85,6 +132,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         contentValues.put("role", role);
         long result = db.insert(TABLE_USERS, null, contentValues);
         return result != -1;
+    }
+
+    // Method to check if test users exist
+    public boolean hasTestUsers() {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_USERS, null);
+        int count = 0;
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+        cursor.close();
+        return count > 0;
     }
 
     // Book management methods

@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 
 import com.example.employeemanagementapp.utils.SharedPreferencesManager;
+import com.example.employeemanagementapp.utils.PermissionHelper;
 
 public class StaffDashboardActivity extends AppCompatActivity {
 
@@ -38,6 +39,9 @@ public class StaffDashboardActivity extends AppCompatActivity {
         initializeViews();
         setupClickListeners();
         updateWelcomeMessage();
+        
+        // Request notification permission for Android 13+
+        PermissionHelper.requestNotificationPermission(this);
     }
 
     private void initializeViews() {
@@ -131,6 +135,19 @@ public class StaffDashboardActivity extends AppCompatActivity {
             Intent intent = new Intent(this, LoginActivity.class);
             startActivity(intent);
             finish();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        
+        if (requestCode == PermissionHelper.NOTIFICATION_PERMISSION_REQUEST_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Toast.makeText(this, "Notification permission granted", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Notification permission denied. You can enable it in Settings.", Toast.LENGTH_LONG).show();
+            }
         }
     }
 } 
