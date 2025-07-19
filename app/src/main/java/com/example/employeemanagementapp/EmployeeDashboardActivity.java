@@ -1,11 +1,16 @@
 package com.example.employeemanagementapp;
 
-// EmployeeDashboardActivity.java
+// EmployeeDashboardActivity.java - DEPRECATED
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
+/**
+ * @deprecated This activity is deprecated. Use StaffDashboardActivity for library management.
+ * Employee dashboard has been replaced with staff dashboard for library operations.
+ */
+@Deprecated
 public class EmployeeDashboardActivity extends AppCompatActivity {
 
     @Override

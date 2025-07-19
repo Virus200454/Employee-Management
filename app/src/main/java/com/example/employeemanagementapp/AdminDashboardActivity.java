@@ -1,7 +1,6 @@
 package com.example.employeemanagementapp;
 
-// AdminDashboardActivity.java
-// AdminDashboardActivity.java
+// AdminDashboardActivity.java - DEPRECATED
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.Toast;
@@ -15,6 +14,11 @@ import retrofit2.Callback;
 import retrofit2.Response;
 import java.util.List;
 
+/**
+ * @deprecated This activity is deprecated. Use StaffDashboardActivity for library management.
+ * Admin dashboard has been replaced with staff dashboard for library operations.
+ */
+@Deprecated
 public class AdminDashboardActivity extends AppCompatActivity {
 
     @Override

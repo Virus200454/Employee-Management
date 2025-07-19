@@ -14,6 +14,8 @@ import androidx.cardview.widget.CardView;
 
 import com.example.employeemanagementapp.utils.SharedPreferencesManager;
 import com.example.employeemanagementapp.utils.PermissionHelper;
+import com.example.employeemanagementapp.utils.Constants;
+import com.example.employeemanagementapp.services.BookRequestNotificationService;
 
 public class StaffDashboardActivity extends AppCompatActivity {
 
@@ -28,9 +30,20 @@ public class StaffDashboardActivity extends AppCompatActivity {
 
         prefsManager = new SharedPreferencesManager(this);
         
-        // Check if user is logged in
+        // Check if user is logged in and has staff role
         if (!prefsManager.isLoggedIn()) {
             Intent intent = new Intent(this, LoginActivity.class);
+            startActivity(intent);
+            finish();
+            return;
+        }
+        
+        // Check if user has appropriate role for staff dashboard
+        String userRole = prefsManager.getStaffRole();
+        if (Constants.ROLE_STUDENT.equals(userRole)) {
+            // Student trying to access staff dashboard - redirect to student dashboard
+            Toast.makeText(this, "Students should use the Student Dashboard", Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(this, StudentDashboardActivity.class);
             startActivity(intent);
             finish();
             return;
@@ -42,6 +55,11 @@ public class StaffDashboardActivity extends AppCompatActivity {
         
         // Request notification permission for Android 13+
         PermissionHelper.requestNotificationPermission(this);
+        
+        // Start notification service if notifications are enabled
+        if (prefsManager.areNotificationsEnabled()) {
+            startNotificationService();
+        }
     }
 
     private void initializeViews() {
@@ -91,7 +109,7 @@ public class StaffDashboardActivity extends AppCompatActivity {
         if (!staffName.isEmpty()) {
             tvWelcomeMessage.setText("Welcome, " + staffName + "!");
         } else {
-            tvWelcomeMessage.setText("Welcome to Library Management System");
+            tvWelcomeMessage.setText(getString(R.string.welcome_message));
         }
     }
 
@@ -145,9 +163,16 @@ public class StaffDashboardActivity extends AppCompatActivity {
         if (requestCode == PermissionHelper.NOTIFICATION_PERMISSION_REQUEST_CODE) {
             if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 Toast.makeText(this, "Notification permission granted", Toast.LENGTH_SHORT).show();
+                // Start notification service after permission is granted
+                startNotificationService();
             } else {
                 Toast.makeText(this, "Notification permission denied. You can enable it in Settings.", Toast.LENGTH_LONG).show();
             }
         }
+    }
+    
+    private void startNotificationService() {
+        Intent serviceIntent = new Intent(this, BookRequestNotificationService.class);
+        startService(serviceIntent);
     }
 } 
