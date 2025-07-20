@@ -1,6 +1,6 @@
 package com.example.employeemanagementapp;
 
-// AddEmployeeActivity.java
+// AddEmployeeActivity.java - DEPRECATED
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -14,6 +14,11 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+/**
+ * @deprecated This activity is deprecated. Use MemberManagementActivity for library member management.
+ * Employee management has been replaced with library member management.
+ */
+@Deprecated
 public class AddEmployeeActivity extends AppCompatActivity {
 
     @Override
