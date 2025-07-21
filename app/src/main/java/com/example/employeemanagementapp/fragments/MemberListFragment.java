@@ -19,10 +19,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.example.employeemanagementapp.Member;
+import com.example.employeemanagementapp.ApiMember;
+import com.example.employeemanagementapp.BookIssuanceActivity;
 import com.example.employeemanagementapp.MemberManagementActivity;
 import com.example.employeemanagementapp.R;
-import com.example.employeemanagementapp.adapters.MemberAdapter;
+import com.example.employeemanagementapp.adapters.ApiMemberAdapter;
 import com.example.employeemanagementapp.network.ApiService;
 import com.example.employeemanagementapp.network.RetrofitClient;
 import com.example.employeemanagementapp.utils.Constants;
@@ -38,8 +39,8 @@ import retrofit2.Response;
 public class MemberListFragment extends Fragment {
 
     private RecyclerView recyclerView;
-    private MemberAdapter adapter;
-    private List<Member> memberList;
+    private ApiMemberAdapter adapter;
+    private List<ApiMember> memberList;
     private ProgressBar progressBar;
     private SwipeRefreshLayout swipeRefreshLayout;
     private FloatingActionButton fabAddMember;
@@ -72,15 +73,15 @@ public class MemberListFragment extends Fragment {
 
     private void setupRecyclerView() {
         memberList = new ArrayList<>();
-        adapter = new MemberAdapter(memberList, new MemberAdapter.OnMemberClickListener() {
+        adapter = new ApiMemberAdapter(memberList, new ApiMemberAdapter.OnApiMemberClickListener() {
             @Override
-            public void onMemberClick(Member member) {
+            public void onMemberClick(ApiMember member) {
                 // Handle member click - show edit dialog or navigate to edit fragment
                 showMemberOptionsDialog(member);
             }
 
             @Override
-            public void onMemberLongClick(Member member) {
+            public void onMemberLongClick(ApiMember member) {
                 // Handle long click - show delete confirmation
                 showDeleteConfirmationDialog(member);
             }
@@ -112,11 +113,11 @@ public class MemberListFragment extends Fragment {
         showLoading(true);
         
         ApiService apiService = RetrofitClient.getApiService();
-        Call<List<Member>> call = apiService.getMembers();
+        Call<List<ApiMember>> call = apiService.getMembers();
         
-        call.enqueue(new Callback<List<Member>>() {
+        call.enqueue(new Callback<List<ApiMember>>() {
             @Override
-            public void onResponse(Call<List<Member>> call, Response<List<Member>> response) {
+            public void onResponse(Call<List<ApiMember>> call, Response<List<ApiMember>> response) {
                 showLoading(false);
                 swipeRefreshLayout.setRefreshing(false);
                 
@@ -130,7 +131,7 @@ public class MemberListFragment extends Fragment {
             }
 
             @Override
-            public void onFailure(Call<List<Member>> call, Throwable t) {
+            public void onFailure(Call<List<ApiMember>> call, Throwable t) {
                 showLoading(false);
                 swipeRefreshLayout.setRefreshing(false);
                 Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
@@ -143,8 +144,8 @@ public class MemberListFragment extends Fragment {
         recyclerView.setVisibility(show ? View.GONE : View.VISIBLE);
     }
 
-    private void showMemberOptionsDialog(final Member member) {
-        String[] options = {"Edit Member", "View Details", "Delete Member"};
+    private void showMemberOptionsDialog(final ApiMember member) {
+        String[] options = {"Edit Member", "View Details", "View Books", "Delete Member"};
         
         new AlertDialog.Builder(requireContext())
                 .setTitle("Member Options")
@@ -153,7 +154,7 @@ public class MemberListFragment extends Fragment {
                         case 0: // Edit
                             // Navigate to edit fragment
                             Bundle bundle = new Bundle();
-                            bundle.putParcelable(Constants.EXTRA_MEMBER, member);
+                            bundle.putString(Constants.EXTRA_USERNAME, member.getUsername());
                             EditMemberFragment fragment = new EditMemberFragment();
                             fragment.setArguments(bundle);
                             ((MemberManagementActivity) getActivity()).loadFragment(
@@ -162,7 +163,10 @@ public class MemberListFragment extends Fragment {
                         case 1: // View Details
                             showMemberDetailsDialog(member);
                             break;
-                        case 2: // Delete
+                        case 2: // View Books
+                            showMemberBooksDialog(member);
+                            break;
+                        case 3: // Delete
                             showDeleteConfirmationDialog(member);
                             break;
                     }
@@ -170,13 +174,12 @@ public class MemberListFragment extends Fragment {
                 .show();
     }
 
-    private void showMemberDetailsDialog(Member member) {
-        String details = "Name: " + member.getName() + "\n" +
+    private void showMemberDetailsDialog(ApiMember member) {
+        String details = "Username: " + member.getUsername() + "\n" +
+                        "Name: " + member.getFullName() + "\n" +
                         "Email: " + member.getEmail() + "\n" +
-                        "Phone: " + member.getPhone() + "\n" +
-                        "Address: " + member.getAddress() + "\n" +
-                        "Status: " + member.getStatus() + "\n" +
-                        "Membership Date: " + member.getMembershipDate();
+                        "Contact: " + member.getContact() + "\n" +
+                        "Membership End Date: " + member.getMembershipEndDate();
         
         new AlertDialog.Builder(requireContext())
                 .setTitle("Member Details")
@@ -185,24 +188,31 @@ public class MemberListFragment extends Fragment {
                 .show();
     }
 
-    private void showDeleteConfirmationDialog(final Member member) {
+    private void showMemberBooksDialog(ApiMember member) {
+        // Launch BookIssuanceActivity for this member
+        Intent intent = new Intent(getActivity(), BookIssuanceActivity.class);
+        intent.putExtra("username", member.getUsername());
+        startActivity(intent);
+    }
+
+    private void showDeleteConfirmationDialog(final ApiMember member) {
         new AlertDialog.Builder(requireContext())
                 .setTitle("Delete Member")
-                .setMessage("Are you sure you want to delete " + member.getName() + "?")
+                .setMessage("Are you sure you want to delete " + member.getFullName() + "?")
                 .setPositiveButton("Delete", (dialog, which) -> deleteMember(member))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void deleteMember(Member member) {
+    private void deleteMember(ApiMember member) {
         ApiService apiService = RetrofitClient.getApiService();
-        Call<Void> call = apiService.deleteMember(member.getId());
+        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.deleteMember(member.getUsername());
         
-        call.enqueue(new Callback<Void>() {
+        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
             @Override
-            public void onResponse(Call<Void> call, Response<Void> response) {
-                if (response.isSuccessful()) {
-                    Toast.makeText(getContext(), "Member deleted successfully", Toast.LENGTH_SHORT).show();
+            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    Toast.makeText(getContext(), response.body().getMessage(), Toast.LENGTH_SHORT).show();
                     loadMembers(); // Refresh the list
                 } else {
                     Toast.makeText(getContext(), "Failed to delete member", Toast.LENGTH_SHORT).show();
@@ -210,7 +220,7 @@ public class MemberListFragment extends Fragment {
             }
 
             @Override
-            public void onFailure(Call<Void> call, Throwable t) {
+            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
                 Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });

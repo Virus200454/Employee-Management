@@ -12,7 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.example.employeemanagementapp.Member;
+import com.example.employeemanagementapp.ApiMember;
 import com.example.employeemanagementapp.R;
 import com.example.employeemanagementapp.network.ApiService;
 import com.example.employeemanagementapp.network.RetrofitClient;
@@ -24,47 +24,76 @@ import retrofit2.Response;
 
 public class EditMemberFragment extends Fragment {
 
-    private EditText etName, etEmail, etPhone, etAddress;
+    private EditText etFirstname, etLastname, etEmail, etContact, etMembershipEndDate;
     private Button btnSave, btnCancel;
-    private Member member;
+    private String username;
+    private ApiMember member;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_edit_member, container, false);
         
-        // Get member from arguments
+        // Get username from arguments
         if (getArguments() != null) {
-            member = getArguments().getParcelable(Constants.EXTRA_MEMBER);
+            username = getArguments().getString(Constants.EXTRA_USERNAME);
         }
         
-        if (member == null) {
-            Toast.makeText(getContext(), "Member not found", Toast.LENGTH_SHORT).show();
+        if (username == null || username.isEmpty()) {
+            Toast.makeText(getContext(), "Username not found", Toast.LENGTH_SHORT).show();
             getActivity().onBackPressed();
             return view;
         }
         
         initializeViews(view);
-        populateFields();
+        loadMemberData();
         setupClickListeners();
         
         return view;
     }
 
     private void initializeViews(View view) {
-        etName = view.findViewById(R.id.etName);
+        etFirstname = view.findViewById(R.id.etFirstname);
+        etLastname = view.findViewById(R.id.etLastname);
         etEmail = view.findViewById(R.id.etEmail);
-        etPhone = view.findViewById(R.id.etPhone);
-        etAddress = view.findViewById(R.id.etAddress);
+        etContact = view.findViewById(R.id.etContact);
+        etMembershipEndDate = view.findViewById(R.id.etMembershipEndDate);
         btnSave = view.findViewById(R.id.btnSave);
         btnCancel = view.findViewById(R.id.btnCancel);
     }
 
+    private void loadMemberData() {
+        ApiService apiService = RetrofitClient.getApiService();
+        Call<ApiMember> call = apiService.getMemberByUsername(username);
+        
+        call.enqueue(new Callback<ApiMember>() {
+            @Override
+            public void onResponse(Call<ApiMember> call, Response<ApiMember> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    member = response.body();
+                    populateFields();
+                } else {
+                    Toast.makeText(getContext(), "Failed to load member data", Toast.LENGTH_SHORT).show();
+                    getActivity().onBackPressed();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiMember> call, Throwable t) {
+                Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                getActivity().onBackPressed();
+            }
+        });
+    }
+
     private void populateFields() {
-        etName.setText(member.getName());
-        etEmail.setText(member.getEmail());
-        etPhone.setText(member.getPhone());
-        etAddress.setText(member.getAddress());
+        if (member != null) {
+            etFirstname.setText(member.getFirstname());
+            etLastname.setText(member.getLastname());
+            etEmail.setText(member.getEmail());
+            etContact.setText(member.getContact());
+            etMembershipEndDate.setText(member.getMembershipEndDate());
+        }
     }
 
     private void setupClickListeners() {
@@ -84,30 +113,28 @@ public class EditMemberFragment extends Fragment {
     }
 
     private void updateMember() {
-        String name = etName.getText().toString().trim();
+        String firstname = etFirstname.getText().toString().trim();
+        String lastname = etLastname.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
-        String phone = etPhone.getText().toString().trim();
-        String address = etAddress.getText().toString().trim();
+        String contact = etContact.getText().toString().trim();
+        String membershipEndDate = etMembershipEndDate.getText().toString().trim();
 
-        if (name.isEmpty() || email.isEmpty() || phone.isEmpty()) {
+        if (firstname.isEmpty() || lastname.isEmpty() || email.isEmpty() || contact.isEmpty()) {
             Toast.makeText(getContext(), "Please fill all required fields", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Update member object
-        member.setName(name);
-        member.setEmail(email);
-        member.setPhone(phone);
-        member.setAddress(address);
+        // Create updated member object
+        ApiMember updatedMember = new ApiMember(username, firstname, lastname, email, contact, membershipEndDate);
         
         ApiService apiService = RetrofitClient.getApiService();
-        Call<Void> call = apiService.updateMember(member.getId(), member);
+        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.updateMember(username, updatedMember);
         
-        call.enqueue(new Callback<Void>() {
+        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
             @Override
-            public void onResponse(Call<Void> call, Response<Void> response) {
-                if (response.isSuccessful()) {
-                    Toast.makeText(getContext(), "Member updated successfully", Toast.LENGTH_SHORT).show();
+            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    Toast.makeText(getContext(), response.body().getMessage(), Toast.LENGTH_SHORT).show();
                     getActivity().onBackPressed();
                 } else {
                     Toast.makeText(getContext(), "Failed to update member", Toast.LENGTH_SHORT).show();
@@ -115,7 +142,7 @@ public class EditMemberFragment extends Fragment {
             }
 
             @Override
-            public void onFailure(Call<Void> call, Throwable t) {
+            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
                 Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
