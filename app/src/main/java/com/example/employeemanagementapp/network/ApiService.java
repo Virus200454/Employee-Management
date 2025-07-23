@@ -1,9 +1,9 @@
 package com.example.employeemanagementapp.network;
 
-import com.example.employeemanagementapp.Member;
+import com.example.employeemanagementapp.ApiMember;
+import com.example.employeemanagementapp.ApiBook;
 import com.example.employeemanagementapp.BookRequest;
 
-// ApiService.java
 import java.util.List;
 import retrofit2.Call;
 import retrofit2.http.Body;
@@ -14,23 +14,33 @@ import retrofit2.http.PUT;
 import retrofit2.http.Path;
 
 public interface ApiService {
-    // Member management endpoints
-    @GET("/members")
-    Call<List<Member>> getMembers();
+    // COMP2000 Library Management API - Members Endpoints
+    @GET("members")
+    Call<List<ApiMember>> getMembers();
 
-    @POST("/members/add")
-    Call<Void> createMember(@Body Member member);
+    @GET("members/{username}")
+    Call<ApiMember> getMemberByUsername(@Path("username") String username);
 
-    @GET("/members/get/{id}")
-    Call<Member> getMemberById(@Path("id") int id);
+    @POST("members")
+    Call<ApiResponse> createMember(@Body ApiMember member);
 
-    @PUT("/members/edit/{id}")
-    Call<Void> updateMember(@Path("id") int id, @Body Member member);
+    @PUT("members/{username}")
+    Call<ApiResponse> updateMember(@Path("username") String username, @Body ApiMember member);
 
-    @DELETE("/members/delete/{id}")
-    Call<Void> deleteMember(@Path("id") int id);
+    @DELETE("members/{username}")
+    Call<ApiResponse> deleteMember(@Path("username") String username);
 
-    // Book request management endpoints
+    // COMP2000 Library Management API - Books Issued Endpoints
+    @GET("books/{username}")
+    Call<List<ApiBook>> getBooksByUsername(@Path("username") String username);
+
+    @POST("books")
+    Call<ApiResponse> issueBook(@Body ApiBook book);
+
+    @DELETE("books")
+    Call<ApiResponse> returnBook(@Body ApiBook book);
+
+    // Legacy endpoints for backward compatibility
     @GET("/book-requests")
     Call<List<BookRequest>> getBookRequests();
 
@@ -44,19 +54,39 @@ public interface ApiService {
     @POST("/staff/login")
     Call<Void> staffLogin(@Body StaffLoginRequest loginRequest);
 
-    // Legacy employee endpoints (keeping for compatibility)
+    // Legacy employee endpoints (DEPRECATED - keeping for compatibility)
+    /**
+     * @deprecated Use member endpoints instead. Employee management has been replaced with library member management.
+     */
+    @Deprecated
     @GET("/employees")
     Call<List<com.example.employeemanagementapp.Employee>> getEmployees();
 
+    /**
+     * @deprecated Use member endpoints instead. Employee management has been replaced with library member management.
+     */
+    @Deprecated
     @POST("/employees/add")
     Call<Void> createEmployee(@Body com.example.employeemanagementapp.Employee employee);
 
+    /**
+     * @deprecated Use member endpoints instead. Employee management has been replaced with library member management.
+     */
+    @Deprecated
     @DELETE("/employees/delete/{id}")
     Call<Void> deleteEmployee(@Path("id") int id);
 
+    /**
+     * @deprecated Use member endpoints instead. Employee management has been replaced with library member management.
+     */
+    @Deprecated
     @GET("/employees/get/{id}")
     Call<com.example.employeemanagementapp.Employee> getEmployeeById(@Path("id") int id);
 
+    /**
+     * @deprecated Use member endpoints instead. Employee management has been replaced with library member management.
+     */
+    @Deprecated
     @PUT("/employees/edit/{id}")
     Call<Void> updateEmployee(@Path("id") int id, @Body com.example.employeemanagementapp.Employee employee);
 }
