@@ -68,6 +68,33 @@ public class NotificationHelper {
         notificationManager.notify((int) System.currentTimeMillis(), builder.build());
     }
 
+    public void showMemberRequestResponseNotification(String bookTitle, String status) {
+        // Check if we have notification permission
+        if (!PermissionHelper.hasNotificationPermission(context)) {
+            return;
+        }
+
+        createNotificationChannel();
+
+        String title = "Book Request " + status.substring(0, 1).toUpperCase() + status.substring(1);
+        String message = "Your request for '" + bookTitle + "' has been " + status;
+
+        Intent intent = new Intent(context, com.example.employeemanagementapp.StudentRequestsActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent);
+
+        notificationManager.notify((int) System.currentTimeMillis(), builder.build());
+    }
+
     public void showNewBookRequestNotification(String memberName, String bookTitle) {
         // Check if we have notification permission
         if (!PermissionHelper.hasNotificationPermission(context)) {
@@ -117,6 +144,62 @@ public class NotificationHelper {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent);
+
+        notificationManager.notify((int) System.currentTimeMillis(), builder.build());
+    }
+    
+    public void showPendingRequestsNotification(int count) {
+        // Check if we have notification permission
+        if (!PermissionHelper.hasNotificationPermission(context)) {
+            return;
+        }
+
+        createNotificationChannel();
+
+        String title = "Pending Book Requests";
+        String message = "You have " + count + " pending book request" + (count > 1 ? "s" : "") + " to review";
+
+        Intent intent = new Intent(context, com.example.employeemanagementapp.BookRequestActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(message));
+
+        notificationManager.notify(1001, builder.build()); // Fixed ID for pending requests
+    }
+    
+    public void showRequestActionNotification(String action, String memberName, String bookTitle) {
+        // Check if we have notification permission
+        if (!PermissionHelper.hasNotificationPermission(context)) {
+            return;
+        }
+
+        createNotificationChannel();
+
+        String title = "Request " + action.substring(0, 1).toUpperCase() + action.substring(1);
+        String message = memberName + "'s request for '" + bookTitle + "' has been " + action;
+
+        Intent intent = new Intent(context, com.example.employeemanagementapp.BookRequestActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(message));
 
         notificationManager.notify((int) System.currentTimeMillis(), builder.build());
     }

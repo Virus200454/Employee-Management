@@ -1,4 +1,4 @@
-# Library Management System - Staff Mode
+# Library Management System - Android Application
 
 ## Overview
 This Android application has been transformed from an Employee Management System to a comprehensive Library Management System for staff members. The app provides a complete solution for managing library operations including member management, book catalogue, and request handling.
