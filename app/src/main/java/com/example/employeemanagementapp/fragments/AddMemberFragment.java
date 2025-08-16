@@ -13,16 +13,11 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.example.employeemanagementapp.ApiMember;
+import com.example.employeemanagementapp.DatabaseHelper;
 import com.example.employeemanagementapp.R;
-import com.example.employeemanagementapp.network.ApiService;
-import com.example.employeemanagementapp.network.RetrofitClient;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class AddMemberFragment extends Fragment {
 
@@ -86,24 +81,15 @@ public class AddMemberFragment extends Fragment {
 
         ApiMember member = new ApiMember(username, firstname, lastname, email, contact, membershipEndDate);
         
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.createMember(member);
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(getContext());
+        long result = databaseHelper.insertMember(member);
         
-        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
-            @Override
-            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    Toast.makeText(getContext(), response.body().getMessage(), Toast.LENGTH_SHORT).show();
-                    getActivity().onBackPressed();
-                } else {
-                    Toast.makeText(getContext(), "Failed to add member", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
-                Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        if (result != -1) {
+            Toast.makeText(getContext(), "Member added successfully", Toast.LENGTH_SHORT).show();
+            getActivity().onBackPressed();
+        } else {
+            Toast.makeText(getContext(), "Failed to add member. Username might already exist.", Toast.LENGTH_SHORT).show();
+        }
     }
 } 

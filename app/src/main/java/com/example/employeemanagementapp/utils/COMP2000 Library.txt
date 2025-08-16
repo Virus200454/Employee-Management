@@ -1,0 +1,183 @@
+Here is the **text version** of the COMP2000 Library Management API documentation:
+
+---
+
+## COMP2000 Library Management API Documentation
+
+**Base URL:**
+`http://10.224.41.18/comp2000/library/`
+
+This RESTful API allows your Android app to interact with a remote library system. It supports managing library members and tracking books issued to them.
+
+---
+
+### **Members Endpoints**
+
+#### 1. Get all members
+
+**GET** `/members`
+**Description:** Returns a list of all registered library members.
+**Response:**
+
+```json
+[
+  {
+    "username": "john123",
+    "firstname": "John",
+    "lastname": "Doe",
+    "email": "john.doe@example.com",
+    "contact": "1234567890",
+    "membership_end_date": "2025-12-31"
+  }
+]
+```
+
+---
+
+#### 2. Get a specific member
+
+**GET** `/members/<username>`
+**Example:** `/members/john123`
+**Response:**
+
+```json
+{
+  "username": "john123",
+  "firstname": "John",
+  "lastname": "Doe",
+  "email": "john.doe@example.com",
+  "contact": "1234567890",
+  "membership_end_date": "2025-12-31"
+}
+```
+
+---
+
+#### 3. Add a new member
+
+**POST** `/members`
+**Request Body (JSON):**
+
+```json
+{
+  "username": "john123",
+  "firstname": "John",
+  "lastname": "Doe",
+  "email": "john.doe@example.com",
+  "contact": "1234567890",
+  "membership_end_date": "2025-12-31"
+}
+```
+
+**Response:**
+
+```json
+{ "message": "Member added successfully" }
+```
+
+---
+
+#### 4. Update a member
+
+**PUT** `/members/<username>`
+**Request Body (JSON):**
+
+```json
+{
+  "firstname": "Johnny",
+  "lastname": "Doe",
+  "email": "johnny.doe@example.com",
+  "contact": "0987654321",
+  "membership_end_date": "2026-01-01"
+}
+```
+
+**Response:**
+
+```json
+{ "message": "Member updated successfully" }
+```
+
+---
+
+#### 5. Delete a member
+
+**DELETE** `/members/<username>`
+**Response:**
+
+```json
+{ "message": "Member deleted successfully" }
+```
+
+---
+
+### **Books Issued Endpoints**
+
+#### 6. Get all books issued to a member
+
+**GET** `/books/<username>`
+**Response:**
+
+```json
+[
+  {
+    "id": 1,
+    "username": "john123",
+    "book_title": "The Great Gatsby",
+    "issue_date": "2025-07-01",
+    "return_date": "2025-07-15"
+  }
+]
+```
+
+---
+
+#### 7. Issue a book to a member
+
+**POST** `/books`
+**Request Body (JSON):**
+
+```json
+{
+  "username": "john123",
+  "book_title": "The Great Gatsby",
+  "issue_date": "2025-07-01",
+  "return_date": "2025-07-15"
+}
+```
+
+**Response:**
+
+```json
+{ "message": "Book issue entry added successfully" }
+```
+
+---
+
+#### 8. Remove a book issue (on return)
+
+**DELETE** `/books`
+**Request Body (JSON):**
+
+```json
+{
+  "username": "john123",
+  "book_title": "The Great Gatsby"
+}
+```
+
+**Response:**
+
+```json
+{ "message": "Book issue entry removed successfully" }
+```
+
+---
+
+### **Key Notes:**
+
+* All endpoints are public (no authentication required).
+* Base URL: `http://10.224.41.18/comp2000/library/`
+* Use `application/json` as the `Content-Type` header in POST, PUT, and DELETE requests.
+* Always test API calls using **Postman** or **curl** before integrating.
+

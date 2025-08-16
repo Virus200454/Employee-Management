@@ -45,15 +45,6 @@
             android:layout_marginEnd="4dp" />
 
         <Button
-            android:id="@+id/btnFixRoles"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Fix Roles"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp" />
-
-        <Button
             android:id="@+id/btnViewCredentials"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

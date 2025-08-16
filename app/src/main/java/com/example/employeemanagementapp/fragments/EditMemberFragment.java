@@ -13,14 +13,11 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.example.employeemanagementapp.ApiMember;
+import com.example.employeemanagementapp.DatabaseHelper;
 import com.example.employeemanagementapp.R;
-import com.example.employeemanagementapp.network.ApiService;
-import com.example.employeemanagementapp.network.RetrofitClient;
 import com.example.employeemanagementapp.utils.Constants;
 
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+
 
 public class EditMemberFragment extends Fragment {
 
@@ -63,27 +60,16 @@ public class EditMemberFragment extends Fragment {
     }
 
     private void loadMemberData() {
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<ApiMember> call = apiService.getMemberByUsername(username);
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(getContext());
+        member = databaseHelper.getMemberByUsername(username);
         
-        call.enqueue(new Callback<ApiMember>() {
-            @Override
-            public void onResponse(Call<ApiMember> call, Response<ApiMember> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    member = response.body();
-                    populateFields();
-                } else {
-                    Toast.makeText(getContext(), "Failed to load member data", Toast.LENGTH_SHORT).show();
-                    getActivity().onBackPressed();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<ApiMember> call, Throwable t) {
-                Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                getActivity().onBackPressed();
-            }
-        });
+        if (member != null) {
+            populateFields();
+        } else {
+            Toast.makeText(getContext(), "Member not found", Toast.LENGTH_SHORT).show();
+            getActivity().onBackPressed();
+        }
     }
 
     private void populateFields() {
@@ -127,24 +113,15 @@ public class EditMemberFragment extends Fragment {
         // Create updated member object
         ApiMember updatedMember = new ApiMember(username, firstname, lastname, email, contact, membershipEndDate);
         
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.updateMember(username, updatedMember);
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(getContext());
+        boolean result = databaseHelper.updateMember(updatedMember);
         
-        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
-            @Override
-            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    Toast.makeText(getContext(), response.body().getMessage(), Toast.LENGTH_SHORT).show();
-                    getActivity().onBackPressed();
-                } else {
-                    Toast.makeText(getContext(), "Failed to update member", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
-                Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        if (result) {
+            Toast.makeText(getContext(), "Member updated successfully", Toast.LENGTH_SHORT).show();
+            getActivity().onBackPressed();
+        } else {
+            Toast.makeText(getContext(), "Failed to update member", Toast.LENGTH_SHORT).show();
+        }
     }
 } 

@@ -21,6 +21,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.employeemanagementapp.ApiMember;
 import com.example.employeemanagementapp.BookIssuanceActivity;
+ import com.example.employeemanagementapp.DatabaseHelper;
 import com.example.employeemanagementapp.MemberManagementActivity;
 import com.example.employeemanagementapp.R;
 import com.example.employeemanagementapp.adapters.ApiMemberAdapter;
@@ -112,31 +113,20 @@ public class MemberListFragment extends Fragment {
     private void loadMembers() {
         showLoading(true);
         
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<List<ApiMember>> call = apiService.getMembers();
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(getContext());
+        List<ApiMember> members = databaseHelper.getAllMembers();
         
-        call.enqueue(new Callback<List<ApiMember>>() {
-            @Override
-            public void onResponse(Call<List<ApiMember>> call, Response<List<ApiMember>> response) {
-                showLoading(false);
-                swipeRefreshLayout.setRefreshing(false);
-                
-                if (response.isSuccessful() && response.body() != null) {
-                    memberList.clear();
-                    memberList.addAll(response.body());
-                    adapter.notifyDataSetChanged();
-                } else {
-                    Toast.makeText(getContext(), "Failed to load members", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<ApiMember>> call, Throwable t) {
-                showLoading(false);
-                swipeRefreshLayout.setRefreshing(false);
-                Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        showLoading(false);
+        swipeRefreshLayout.setRefreshing(false);
+        
+        memberList.clear();
+        memberList.addAll(members);
+        adapter.notifyDataSetChanged();
+        
+        if (members.isEmpty()) {
+            Toast.makeText(getContext(), "No members found", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showLoading(boolean show) {
@@ -205,25 +195,16 @@ public class MemberListFragment extends Fragment {
     }
 
     private void deleteMember(ApiMember member) {
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.deleteMember(member.getUsername());
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(getContext());
+        boolean result = databaseHelper.deleteMember(member.getUsername());
         
-        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
-            @Override
-            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    Toast.makeText(getContext(), response.body().getMessage(), Toast.LENGTH_SHORT).show();
-                    loadMembers(); // Refresh the list
-                } else {
-                    Toast.makeText(getContext(), "Failed to delete member", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
-                Toast.makeText(getContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        if (result) {
+            Toast.makeText(getContext(), "Member deleted successfully", Toast.LENGTH_SHORT).show();
+            loadMembers(); // Refresh the list
+        } else {
+            Toast.makeText(getContext(), "Failed to delete member", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override

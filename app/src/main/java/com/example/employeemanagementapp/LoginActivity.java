@@ -13,6 +13,7 @@ import java.util.List;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.employeemanagementapp.ApiMember;
 import com.example.employeemanagementapp.network.ApiService;
 import com.example.employeemanagementapp.network.RetrofitClient;
 import com.example.employeemanagementapp.network.StaffLoginRequest;
@@ -67,7 +68,6 @@ public class LoginActivity extends AppCompatActivity {
         editPassword = findViewById(R.id.editPassword);
         btnLogin = findViewById(R.id.btnLogin);
         Button btnAddTestUsers = findViewById(R.id.btnAddTestUsers);
-        Button btnFixRoles = findViewById(R.id.btnFixRoles);
         Button btnViewCredentials = findViewById(R.id.btnViewCredentials);
 
         btnLogin.setOnClickListener(new View.OnClickListener() {
@@ -92,21 +92,7 @@ public class LoginActivity extends AppCompatActivity {
             }
         });
 
-        btnFixRoles.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dbHelper.updateUserRoles();
-                Toast.makeText(LoginActivity.this, "User roles updated successfully!", Toast.LENGTH_LONG).show();
-                
-                // Show current users for debugging
-                List<String> users = dbHelper.getAllUsers();
-                StringBuilder userList = new StringBuilder("Current users:\n");
-                for (String user : users) {
-                    userList.append(user).append("\n");
-                }
-                Toast.makeText(LoginActivity.this, userList.toString(), Toast.LENGTH_LONG).show();
-            }
-        });
+
 
         btnViewCredentials.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -162,46 +148,88 @@ public class LoginActivity extends AppCompatActivity {
             Cursor userCheck = db.rawQuery("SELECT username FROM users WHERE username = ?", new String[]{username});
             if (userCheck.moveToFirst()) {
                 Toast.makeText(this, "Invalid password for user: " + username, Toast.LENGTH_SHORT).show();
+                userCheck.close();
             } else {
-                Toast.makeText(this, "User not found: " + username, Toast.LENGTH_SHORT).show();
+                userCheck.close();
+                // Try COMP2000 Library API authentication
+                authenticateWithCOMP2000API(username, password);
             }
-            userCheck.close();
-            
-            // Try API authentication as fallback
-            authenticateWithAPI(username, password);
         }
     }
 
-    private void authenticateWithAPI(String username, String password) {
-        ApiService apiService = RetrofitClient.getApiService();
-        StaffLoginRequest loginRequest = new StaffLoginRequest(username, password);
+    private void authenticateWithCOMP2000API(String username, String password) {
+        // Check if password matches the universal password for COMP2000 members
+        if (!"123456".equals(password)) {
+            Toast.makeText(this, "Invalid password. Use '123456' for member login.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         
-        Call<Void> call = apiService.staffLogin(loginRequest);
-        call.enqueue(new Callback<Void>() {
+        ApiService apiService = RetrofitClient.getApiService();
+        Call<List<ApiMember>> call = apiService.getMembers();
+        
+        call.enqueue(new Callback<List<ApiMember>>() {
             @Override
-            public void onResponse(Call<Void> call, Response<Void> response) {
-                if (response.isSuccessful()) {
-                    // For API authentication, assume staff role (since API doesn't return role)
-                    // Save staff session with default staff role
-                    prefsManager.saveStaffSession(1, username, Constants.ROLE_ASSISTANT);
+            public void onResponse(Call<List<ApiMember>> call, Response<List<ApiMember>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    List<ApiMember> members = response.body();
                     
-                    // Request notification permission before navigating
-                    PermissionHelper.requestNotificationPermission(LoginActivity.this);
+                    // Check if username exists in the members list
+                    ApiMember foundMember = null;
+                    for (ApiMember member : members) {
+                        if (username.equals(member.getUsername())) {
+                            foundMember = member;
+                            break;
+                        }
+                    }
                     
-                    Toast.makeText(LoginActivity.this, "API Login successful (Staff role)", Toast.LENGTH_SHORT).show();
-                    Intent intent = new Intent(LoginActivity.this, StaffDashboardActivity.class);
-                    startActivity(intent);
-                    finish();
+                    if (foundMember != null) {
+                        // Member found - create user account and login
+                        createMemberUser(foundMember);
+                        
+                        // Save session as staff member (they can access member management)
+                        prefsManager.saveStaffSession(1, username, Constants.ROLE_ASSISTANT);
+                        
+                        // Request notification permission before navigating
+                        PermissionHelper.requestNotificationPermission(LoginActivity.this);
+                        
+                        Toast.makeText(LoginActivity.this, "Welcome, " + foundMember.getFullName() + "!", Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(LoginActivity.this, StaffDashboardActivity.class);
+                        startActivity(intent);
+                        finish();
+                    } else {
+                        Toast.makeText(LoginActivity.this, "Member not found: " + username, Toast.LENGTH_SHORT).show();
+                    }
                 } else {
-                    Toast.makeText(LoginActivity.this, "Invalid credentials", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(LoginActivity.this, "Failed to load members from API", Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
-            public void onFailure(Call<Void> call, Throwable t) {
+            public void onFailure(Call<List<ApiMember>> call, Throwable t) {
                 Toast.makeText(LoginActivity.this, "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
+    }
+    
+    private void createMemberUser(ApiMember member) {
+        // Create a user account in local database for the member
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        
+        // Check if user already exists
+        Cursor cursor = db.rawQuery("SELECT username FROM users WHERE username = ?", new String[]{member.getUsername()});
+        
+        if (!cursor.moveToFirst()) {
+            // User doesn't exist, create new user using the helper method
+            dbHelper.insertUser(
+                    member.getUsername(),
+                    "123456",
+                    Constants.ROLE_ASSISTANT, // Give them staff access
+                    member.getFullName(),
+                    member.getEmail()
+            );
+        }
+        
+        cursor.close();
     }
 
     @Override

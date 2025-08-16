@@ -10,13 +10,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.employeemanagementapp.network.ApiService;
-import com.example.employeemanagementapp.network.RetrofitClient;
 import com.example.employeemanagementapp.utils.SharedPreferencesManager;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class MemberProfileActivity extends AppCompatActivity {
 
@@ -54,31 +48,18 @@ public class MemberProfileActivity extends AppCompatActivity {
     }
 
     private void loadMemberProfile() {
-        // Load current member profile from API
+        // Load current member profile from local database
         String username = prefsManager.getStaffName(); // Using staff name as username
         
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<ApiMember> call = apiService.getMemberByUsername(username);
+        DatabaseHelper databaseHelper = new DatabaseHelper(this);
+        currentMember = databaseHelper.getMemberByUsername(username);
         
-        call.enqueue(new Callback<ApiMember>() {
-            @Override
-            public void onResponse(Call<ApiMember> call, Response<ApiMember> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    currentMember = response.body();
-                    populateFields();
-                } else {
-                    Toast.makeText(MemberProfileActivity.this, "Failed to load profile", Toast.LENGTH_SHORT).show();
-                    // Create a default member object for offline mode
-                    createDefaultMember();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<ApiMember> call, Throwable t) {
-                Toast.makeText(MemberProfileActivity.this, "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                createDefaultMember();
-            }
-        });
+        if (currentMember != null) {
+            populateFields();
+        } else {
+            // Create a default member object if not found
+            createDefaultMember();
+        }
     }
 
     private void createDefaultMember() {
@@ -126,29 +107,19 @@ public class MemberProfileActivity extends AppCompatActivity {
         currentMember.setEmail(email);
         currentMember.setContact(phone);
 
-        // Update via API
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.updateMember(currentMember.getUsername(), currentMember);
-
-        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
-            @Override
-            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    Toast.makeText(MemberProfileActivity.this, response.body().getMessage(), Toast.LENGTH_SHORT).show();
-                    // Update local preferences
-                    String fullName = firstName + (lastName.isEmpty() ? "" : " " + lastName);
-                    prefsManager.setStaffName(fullName);
-                    finish();
-                } else {
-                    Toast.makeText(MemberProfileActivity.this, "Failed to update profile", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
-                Toast.makeText(MemberProfileActivity.this, "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        // Update via local database
+        DatabaseHelper databaseHelper = new DatabaseHelper(this);
+        boolean result = databaseHelper.updateMember(currentMember);
+        
+        if (result) {
+            Toast.makeText(MemberProfileActivity.this, "Profile updated successfully", Toast.LENGTH_SHORT).show();
+            // Update local preferences
+            String fullName = firstName + (lastName.isEmpty() ? "" : " " + lastName);
+            prefsManager.setStaffName(fullName);
+            finish();
+        } else {
+            Toast.makeText(MemberProfileActivity.this, "Failed to update profile", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override

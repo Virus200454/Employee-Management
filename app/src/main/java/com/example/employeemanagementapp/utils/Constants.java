@@ -9,6 +9,14 @@ public class Constants {
     public static final String STATUS_APPROVED = "approved";
     public static final String STATUS_DENIED = "denied";
     
+    // User Roles
+    public static final String ROLE_ADMIN = "admin";
+    public static final String ROLE_LIBRARIAN = "librarian";
+    public static final String ROLE_ASSISTANT = "assistant";
+    public static final String ROLE_MANAGER = "manager";
+    public static final String ROLE_STUDENT_ASSISTANT = "student_assistant";
+    public static final String ROLE_STUDENT = "student";
+    
     // Member Status
     public static final String MEMBER_STATUS_ACTIVE = "active";
     public static final String MEMBER_STATUS_SUSPENDED = "suspended";
@@ -40,6 +48,7 @@ public class Constants {
     public static final String EXTRA_MEMBER = "member";
     public static final String EXTRA_BOOK = "book";
     public static final String EXTRA_REQUEST = "request";
+    public static final String EXTRA_USERNAME = "username";
     
     // Fragment Tags
     public static final String FRAGMENT_MEMBER_LIST = "member_list";

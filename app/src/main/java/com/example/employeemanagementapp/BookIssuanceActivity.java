@@ -17,8 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.employeemanagementapp.adapters.ApiBookAdapter;
-import com.example.employeemanagementapp.network.ApiService;
-import com.example.employeemanagementapp.network.RetrofitClient;
+import com.example.employeemanagementapp.DatabaseHelper;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.time.LocalDate;
@@ -26,9 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+
 
 public class BookIssuanceActivity extends AppCompatActivity {
 
@@ -109,31 +106,20 @@ public class BookIssuanceActivity extends AppCompatActivity {
     private void loadBooks() {
         showLoading(true);
         
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<List<ApiBook>> call = apiService.getBooksByUsername(selectedUsername);
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(this);
+        List<ApiBook> books = databaseHelper.getIssuedBooksByUsername(selectedUsername);
         
-        call.enqueue(new Callback<List<ApiBook>>() {
-            @Override
-            public void onResponse(Call<List<ApiBook>> call, Response<List<ApiBook>> response) {
-                showLoading(false);
-                swipeRefreshLayout.setRefreshing(false);
-                
-                if (response.isSuccessful() && response.body() != null) {
-                    bookList.clear();
-                    bookList.addAll(response.body());
-                    adapter.notifyDataSetChanged();
-                } else {
-                    Toast.makeText(BookIssuanceActivity.this, "Failed to load books", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<ApiBook>> call, Throwable t) {
-                showLoading(false);
-                swipeRefreshLayout.setRefreshing(false);
-                Toast.makeText(BookIssuanceActivity.this, "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        showLoading(false);
+        swipeRefreshLayout.setRefreshing(false);
+        
+        bookList.clear();
+        bookList.addAll(books);
+        adapter.notifyDataSetChanged();
+        
+        if (books.isEmpty()) {
+            Toast.makeText(this, "No books issued to this member", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showLoading(boolean show) {
@@ -176,25 +162,16 @@ public class BookIssuanceActivity extends AppCompatActivity {
     private void issueBook(String bookTitle, String issueDate, String returnDate) {
         ApiBook book = new ApiBook(selectedUsername, bookTitle, issueDate, returnDate);
         
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.issueBook(book);
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(this);
+        long result = databaseHelper.insertIssuedBook(book);
         
-        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
-            @Override
-            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    Toast.makeText(BookIssuanceActivity.this, response.body().getMessage(), Toast.LENGTH_SHORT).show();
-                    loadBooks(); // Refresh the list
-                } else {
-                    Toast.makeText(BookIssuanceActivity.this, "Failed to issue book", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
-                Toast.makeText(BookIssuanceActivity.this, "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        if (result != -1) {
+            Toast.makeText(this, "Book issued successfully", Toast.LENGTH_SHORT).show();
+            loadBooks(); // Refresh the list
+        } else {
+            Toast.makeText(this, "Failed to issue book", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showBookOptionsDialog(final ApiBook book) {
@@ -238,25 +215,16 @@ public class BookIssuanceActivity extends AppCompatActivity {
     }
 
     private void returnBook(ApiBook book) {
-        ApiService apiService = RetrofitClient.getApiService();
-        Call<com.example.employeemanagementapp.network.ApiResponse> call = apiService.returnBook(book);
+        // Use local database instead of API
+        DatabaseHelper databaseHelper = new DatabaseHelper(this);
+        boolean result = databaseHelper.deleteIssuedBook(book.getId());
         
-        call.enqueue(new Callback<com.example.employeemanagementapp.network.ApiResponse>() {
-            @Override
-            public void onResponse(Call<com.example.employeemanagementapp.network.ApiResponse> call, Response<com.example.employeemanagementapp.network.ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    Toast.makeText(BookIssuanceActivity.this, response.body().getMessage(), Toast.LENGTH_SHORT).show();
-                    loadBooks(); // Refresh the list
-                } else {
-                    Toast.makeText(BookIssuanceActivity.this, "Failed to return book", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<com.example.employeemanagementapp.network.ApiResponse> call, Throwable t) {
-                Toast.makeText(BookIssuanceActivity.this, "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        if (result) {
+            Toast.makeText(this, "Book returned successfully", Toast.LENGTH_SHORT).show();
+            loadBooks(); // Refresh the list
+        } else {
+            Toast.makeText(this, "Failed to return book", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
